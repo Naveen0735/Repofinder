@@ -1,0 +1,17 @@
+{
+  "name": "RepoFinder — Discover Possible GitHub Repo Matches",
+  "short_name": "RepoFinder",
+  "description": "Paste a website URL to discover public GitHub repositories that may be related, with neutral reasons, confidence scores, and license information.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

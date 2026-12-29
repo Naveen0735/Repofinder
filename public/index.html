@@ -3,10 +3,100 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Paste a website URL to discover public GitHub repositories that may be related, with neutral reasons, confidence scores, and license information.">
+  <title>RepoFinder — Find Public GitHub Repos Related to Any Website</title>
+  <meta name="description" content="Paste any public website URL to discover possible matching GitHub repositories with neutral reasons, confidence scores, and license information. Free developer tool using the official GitHub API.">
+  <meta name="keywords" content="github repo finder, find github repository from website, open source discovery, github license checker, developer tools, official github api">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="author" content="RepoFinder">
   <meta name="theme-color" content="#0d1117">
-  <title>RepoFinder — Discover Possible GitHub Repo Matches</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2358a6ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3Cpath d='M8.5 11.5h5M11 9v5'/%3E%3C/svg%3E">
+  <link rel="canonical" href="https://repofinder-murex.vercel.app/">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RepoFinder">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://repofinder-murex.vercel.app/">
+  <meta property="og:title" content="RepoFinder — Find Public GitHub Repos Related to Any Website">
+  <meta property="og:description" content="Paste a website URL to discover possible matching public GitHub repositories with neutral reasons, confidence scores, and license badges.">
+  <meta property="og:image" content="https://repofinder-murex.vercel.app/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="RepoFinder developer tool preview showing website URL lookup for possible GitHub repository matches">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RepoFinder — Find Public GitHub Repos Related to Any Website">
+  <meta name="twitter:description" content="Paste a website URL to discover possible matching public GitHub repositories with neutral reasons, confidence scores, and license badges.">
+  <meta name="twitter:image" content="https://repofinder-murex.vercel.app/og-image.jpg">
+  <meta name="twitter:image:alt" content="RepoFinder developer tool preview">
+
+  <!-- Structured Data (non-executable JSON-LD; safe under strict CSP) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "name": "RepoFinder",
+          "url": "https://repofinder-murex.vercel.app/",
+          "description": "Paste a public website URL to discover public GitHub repositories that may be related, with neutral reasons, confidence scores, and license information.",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Any",
+          "browserRequirements": "Requires JavaScript",
+          "codeRepository": "https://github.com/Naveen0735/Repofinder",
+          "license": "https://opensource.org/licenses/MIT",
+          "sameAs": [
+            "https://github.com/Naveen0735/Repofinder"
+          ],
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Does RepoFinder prove who owns a website or if code was copied?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. RepoFinder only surfaces possible matches based on public webpage signals and the official GitHub REST API. It never claims ownership, authorship, or copying."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is RepoFinder free to use?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. RepoFinder is completely free and open source under the MIT license."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does RepoFinder respect robots.txt?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. RepoFinder checks robots.txt before fetching any webpage. If a site disallows fetching or blocks automated access, RepoFinder skips reading the page and only queries the official GitHub API using the domain name."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How can I check whether a possible match is safe to reuse?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Always inspect the repository LICENSE file and README. Permissive licenses like MIT or Apache-2.0 generally allow reuse with attribution, copyleft licenses like GPL-3.0 carry share-alike terms, and repositories with no license listed are copyrighted by default."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
@@ -24,7 +114,9 @@
       </a>
       <nav class="topbar-nav" aria-label="Page navigation">
         <a class="nav-link" href="#how-it-works">How it works</a>
-        <a class="nav-link" href="#github-guide">License guide</a>
+        <a class="nav-link" href="#github-guide">Licenses</a>
+        <a class="nav-link" href="#faq">FAQ</a>
+        <a class="nav-link" href="https://github.com/Naveen0735/Repofinder" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
   </header>
@@ -252,6 +344,28 @@
           <h3>Default copyright</h3>
           <p>Publicly visible code without a license is not automatically open source — you usually cannot copy or redistribute it without permission.</p>
         </article>
+      </div>
+    </section>
+
+    <section id="faq" class="info-section" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="section-heading">Frequently asked questions</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Does RepoFinder prove who owns a website or if code was copied?</summary>
+          <p>No. RepoFinder only surfaces <strong>possible matches</strong> based on public webpage signals and the official GitHub REST API. It never claims ownership, authorship, or copying.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is RepoFinder free to use?</summary>
+          <p>Yes — RepoFinder is free and open source under the MIT license. The source code is on <a href="https://github.com/Naveen0735/Repofinder" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does RepoFinder respect robots.txt?</summary>
+          <p>Yes. RepoFinder checks <code>robots.txt</code> before fetching any webpage. If a site disallows reading HTML or blocks automated access, RepoFinder skips fetching it and searches only the official GitHub API using the domain name.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How can I check whether a possible match is safe to reuse?</summary>
+          <p>Always read the repository's <code>LICENSE</code> file and README. Permissive licenses (MIT, Apache-2.0, BSD) generally allow reuse with attribution, copyleft licenses (GPL-3.0, AGPL) carry share-alike terms, and repositories without a license are copyrighted by default.</p>
+        </details>
       </div>
     </section>
   </main>
