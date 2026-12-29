@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Paste a website URL to discover public GitHub repositories that may be related, with neutral reasons, confidence scores, and license information.">
+  <meta name="theme-color" content="#0d1117">
+  <title>RepoFinder — Discover Possible GitHub Repo Matches</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2358a6ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3Cpath d='M8.5 11.5h5M11 9v5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+          <path d="M8.5 11.5h5M11 9v5"></path>
+        </svg>
+        <span class="brand-name">RepoFinder</span>
+        <span class="brand-tag">dev</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Page navigation">
+        <a class="nav-link" href="#how-it-works">How it works</a>
+        <a class="nav-link" href="#github-guide">License guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-kicker mono">
+        <span class="status-dot" aria-hidden="true"></span>
+        official GitHub API · respects robots.txt
+      </div>
+      <h1 id="hero-title">Find public GitHub repos that may relate to a website</h1>
+      <p class="hero-subtitle">
+        Paste any public website URL to inspect page metadata, run multi-strategy GitHub searches, and surface
+        <strong>possible matches</strong> with neutral reasons, confidence scores, and license badges.
+      </p>
+
+      <form id="search-form" class="search-card" novalidate>
+        <label for="url-input" class="sr-only">Website URL</label>
+        <div class="search-row">
+          <div class="input-wrap">
+            <span class="input-prefix mono" aria-hidden="true">$ url</span>
+            <input id="url-input" name="url" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="https://vite.dev" aria-describedby="form-hint" required>
+            <button id="clear-btn" type="button" class="clear-btn" aria-label="Clear URL" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+          <button id="submit-btn" type="submit" class="btn btn-primary">
+            Find possible matches
+          </button>
+        </div>
+
+        <div class="hint-row">
+          <div class="hint-wrap">
+            <label for="hint-input" class="hint-prefix mono">--hint</label>
+            <input id="hint-input" name="hint" type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="Optional keywords (e.g. cli, orm, react framework)">
+          </div>
+        </div>
+
+        <div id="form-hint" class="search-meta">
+          <div class="examples" aria-label="Example websites">
+            <span class="examples-label mono">try:</span>
+            <button type="button" class="chip" data-example="https://vite.dev">vite.dev</button>
+            <button type="button" class="chip" data-example="https://astro.build">astro.build</button>
+            <button type="button" class="chip" data-example="https://hono.dev">hono.dev</button>
+            <button type="button" class="chip" data-example="https://react.dev">react.dev</button>
+            <button type="button" class="chip" data-example="https://orm.drizzle.team">drizzle</button>
+            <button type="button" class="chip" data-example="https://tailwindcss.com">tailwindcss</button>
+          </div>
+          <p class="disclaimer-inline">Results are always <strong>possible matches</strong>, never claims of ownership or copying.</p>
+        </div>
+        <p id="inline-validation" class="inline-error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="status-region" class="status-region" aria-live="polite" aria-atomic="false">
+      <div id="loading-state" class="state-panel loading-panel" hidden>
+        <div class="loading-header">
+          <div class="loading-title-wrap">
+            <span class="spinner" aria-hidden="true"></span>
+            <div>
+              <p class="loading-title">Scanning wide public signals…</p>
+              <p id="loading-step" class="loading-step mono">Checking robots.txt</p>
+            </div>
+          </div>
+          <button id="cancel-btn" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+        </div>
+        <div class="skeleton-list" aria-hidden="true">
+          <div class="skeleton-card">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-text"></div>
+            <div class="skeleton-line skeleton-text-short"></div>
+            <div class="skeleton-pills">
+              <div class="skeleton-pill"></div>
+              <div class="skeleton-pill"></div>
+              <div class="skeleton-pill"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-text"></div>
+            <div class="skeleton-line skeleton-text-short"></div>
+            <div class="skeleton-pills">
+              <div class="skeleton-pill"></div>
+              <div class="skeleton-pill"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-text"></div>
+            <div class="skeleton-pills">
+              <div class="skeleton-pill"></div>
+              <div class="skeleton-pill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="error-state" class="state-panel error-panel" role="alert" hidden>
+        <div class="error-header">
+          <svg class="error-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 8v4M12 16h.01"></path>
+          </svg>
+          <div>
+            <div class="error-title-row">
+              <h2 id="error-title" class="error-title">Could not complete lookup</h2>
+              <span id="error-code" class="code-badge mono">ERROR</span>
+            </div>
+            <p id="error-message" class="error-message"></p>
+            <p id="error-tip" class="error-tip"></p>
+          </div>
+        </div>
+        <div class="error-actions">
+          <button id="retry-btn" type="button" class="btn btn-secondary">Try again</button>
+          <button id="reset-btn" type="button" class="btn btn-ghost">Search another URL</button>
+        </div>
+      </div>
+
+      <div id="results-section" class="results-section" hidden>
+        <div class="results-header">
+          <div class="results-heading-group">
+            <div class="results-title-row">
+              <h2 id="results-heading" class="results-heading">Possible matches</h2>
+              <span id="scan-mode-badge" class="mode-badge mono" hidden></span>
+            </div>
+            <p id="results-subtitle" class="results-subtitle mono"></p>
+          </div>
+          <div class="results-controls">
+            <div class="control-item">
+              <label for="confidence-filter" class="sort-label mono">conf:</label>
+              <select id="confidence-filter" class="sort-select">
+                <option value="all">All</option>
+                <option value="medium">Medium+</option>
+                <option value="high">High only</option>
+              </select>
+            </div>
+            <div class="control-item">
+              <label for="license-filter" class="sort-label mono">lic:</label>
+              <select id="license-filter" class="sort-select">
+                <option value="all">All</option>
+                <option value="permissive">Permissive</option>
+                <option value="copyleft">Copyleft</option>
+                <option value="none">No license</option>
+              </select>
+            </div>
+            <div class="control-item">
+              <label for="sort-select" class="sort-label mono">sort:</label>
+              <select id="sort-select" class="sort-select">
+                <option value="score">Best match</option>
+                <option value="stars">Most stars</option>
+                <option value="updated">Updated</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="warnings-banner" class="warning-banner" hidden></div>
+
+        <details id="signals-panel" class="signals-panel">
+          <summary class="signals-summary">
+            <span class="mono">Inspect extracted signals &amp; queries</span>
+            <span id="signals-badge" class="signals-count mono"></span>
+          </summary>
+          <div id="signals-body" class="signals-body"></div>
+        </details>
+
+        <div id="empty-state" class="state-panel empty-panel" hidden>
+          <svg class="empty-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+            <path d="M8.5 11h5"></path>
+          </svg>
+          <h3 id="empty-title">No strong possible matches found</h3>
+          <p id="empty-text">RepoFinder checked public metadata and ran multiple searches on the official GitHub API, but no public repositories met the minimum threshold.</p>
+          <ul class="empty-tips">
+            <li>Add a keyword in the <code>--hint</code> field above (for example the project name or language) and search again.</li>
+            <li>Try the site's main homepage or documentation URL if you pasted a deep subpage.</li>
+            <li>The project may not publish its code publicly on GitHub, or may host on GitLab/Codeberg.</li>
+          </ul>
+        </div>
+
+        <div id="results-list" class="results-list"></div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="info-section" aria-labelledby="how-title">
+      <h2 id="how-title" class="section-heading">How RepoFinder works</h2>
+      <div class="steps-grid">
+        <article class="step-card">
+          <span class="step-num mono">01</span>
+          <h3>Respects robots.txt &amp; SSRF guards</h3>
+          <p>Validates URLs, pins DNS to public IPs, and checks <code>robots.txt</code> first. If a site disallows reading HTML, RepoFinder skips fetching it and only searches the GitHub API by domain.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num mono">02</span>
+          <h3>Extracts deep public signals</h3>
+          <p>Reads links, JSON-LD <code>sameAs</code>, hydration JSON (<code>__NEXT_DATA__</code>), badges, GitHub CDN assets, <code>go-import</code> tags, <code>data-repo</code> attributes, and GitHub Pages hosts.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num mono">03</span>
+          <h3>Wide GitHub API scoring</h3>
+          <p>Queries only <code>api.github.com</code> across direct repos, linked orgs, domain matches, brand aliases, topics, and account search — ranking <strong>possible matches</strong> with license info.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="github-guide" class="info-section" aria-labelledby="guide-title">
+      <h2 id="guide-title" class="section-heading">New to GitHub? Quick license guide</h2>
+      <p class="section-lead">Before reusing or contributing to a possible match, always read the repository's <code>LICENSE</code> file and README.</p>
+      <div class="license-grid">
+        <article class="guide-card">
+          <span class="badge badge-license-permissive mono">MIT · Apache-2.0 · BSD</span>
+          <h3>Permissive</h3>
+          <p>Generally allows reading, modifying, and reusing code if you keep copyright and license notices.</p>
+        </article>
+        <article class="guide-card">
+          <span class="badge badge-license-copyleft mono">GPL-3.0 · AGPL · MPL-2.0</span>
+          <h3>Copyleft</h3>
+          <p>Lets you study and share, typically requiring derivative works to be distributed under the same license.</p>
+        </article>
+        <article class="guide-card">
+          <span class="badge badge-license-none mono">No license listed</span>
+          <h3>Default copyright</h3>
+          <p>Publicly visible code without a license is not automatically open source — you usually cannot copy or redistribute it without permission.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p><strong>Possible matches only:</strong> RepoFinder uses public page signals and the official GitHub REST API. It never claims ownership, authorship, or copying.</p>
+      <p class="footer-meta mono">MIT · Zero runtime deps · Node 22+</p>
+    </div>
+  </footer>
+</body>
+</html>

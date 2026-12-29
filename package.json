@@ -1,0 +1,22 @@
+{
+  "name": "repofinder",
+  "version": "1.0.0",
+  "description": "Paste a website URL to discover public GitHub repositories that may be related, with neutral reasons, confidence scores, and license information.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "dev": "vercel dev"
+  },
+  "keywords": [
+    "github",
+    "open-source",
+    "repository-discovery",
+    "vercel",
+    "developer-tools"
+  ],
+  "license": "MIT"
+}
