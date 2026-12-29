@@ -34,6 +34,8 @@ test('formatLicense categorizes permissive, copyleft, custom, and missing licens
     kind: 'permissive',
   });
   assert.equal(formatLicense({ key: 'gpl-3.0', spdxId: 'GPL-3.0-only', name: 'GPL 3' }).kind, 'copyleft');
+  assert.equal(formatLicense({ key: 'gpl-3.0', spdxId: 'GPL-3.0', name: 'GPL 3' }).kind, 'copyleft');
+  assert.equal(formatLicense({ key: 'lgpl-3.0', spdxId: 'LGPL-3.0', name: 'LGPL 3' }).kind, 'copyleft');
   assert.equal(formatLicense({ key: 'other', spdxId: 'NOASSERTION', name: 'Other' }).kind, 'custom');
   assert.equal(formatLicense(null).label, 'No license listed');
   assert.equal(formatLicense(null).kind, 'none');

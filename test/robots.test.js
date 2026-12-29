@@ -85,3 +85,14 @@ test('checkRobotsTxt handles 200, 404, 403/500, caching, and rethrows SSRF block
     { code: 'BLOCKED_ADDRESS' }
   );
 });
+
+test('isPathAllowedByRobots resists catastrophic backtracking (ReDoS) on wildcard-heavy rules', () => {
+  const evilRule = `User-agent: *\nDisallow: /${'a*'.repeat(30)}b$\n`;
+  const evilPath = `/${'a'.repeat(5000)}c`;
+  const start = performance.now();
+  const verdict = isPathAllowedByRobots(evilRule, evilPath);
+  const elapsedMs = performance.now() - start;
+
+  assert.equal(verdict.allowed, true);
+  assert.ok(elapsedMs < 100, `Expected linear-time match, took ${elapsedMs}ms`);
+});

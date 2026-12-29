@@ -2,6 +2,38 @@ import { findPossibleRepos, RepoFinderError } from '../lib/findRepos.js';
 import { SafeFetchError } from '../lib/safeFetch.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_URL_LENGTH = 2048;
+const DEFAULT_RATE_LIMIT_PER_MIN = 20;
+const RATE_WINDOW_MS = 60_000;
+const MAX_TRACKED_IPS = 1000;
+
+/**
+ * Extracts a client key for best-effort per-instance rate limiting.
+ * @param {any} req
+ * @returns {string}
+ */
+function getClientIp(req) {
+  const fwd = req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim().slice(0, 64);
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+/**
+ * Blocks obvious cross-site browser subresource embeds (e.g. <img src="/api/find?...">)
+ * while permitting same-origin UI calls, direct browser navigations, and non-browser API clients.
+ * @param {any} req
+ * @returns {boolean}
+ */
+function isCrossSiteEmbed(req) {
+  const site = String(req.headers?.['sec-fetch-site'] || '').toLowerCase();
+  const dest = String(req.headers?.['sec-fetch-dest'] || '').toLowerCase();
+  if (site === 'cross-site' && dest && dest !== 'document') {
+    return true;
+  }
+  return false;
+}
 
 function sendJson(res, statusCode, payload) {
   res.statusCode = statusCode;
@@ -105,6 +137,40 @@ async function extractParams(req) {
 
 export function createFindHandler(deps = {}) {
   const findFn = deps.findFn || findPossibleRepos;
+  const maxPerMinute = deps.rateLimitPerMinute ?? DEFAULT_RATE_LIMIT_PER_MIN;
+  const buckets = new Map();
+
+  function checkRateLimit(req) {
+    if (!Number.isFinite(maxPerMinute) || maxPerMinute <= 0) {
+      return { allowed: true, retryAfter: 0 };
+    }
+    const now = Date.now();
+    // Periodically trim stale entries so the map stays bounded in memory
+    if (buckets.size >= MAX_TRACKED_IPS) {
+      for (const [key, entry] of buckets) {
+        if (now >= entry.resetAt) buckets.delete(key);
+      }
+      if (buckets.size >= MAX_TRACKED_IPS) {
+        buckets.clear();
+      }
+    }
+
+    const ip = getClientIp(req);
+    let bucket = buckets.get(ip);
+    if (!bucket || now >= bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + RATE_WINDOW_MS };
+      buckets.set(ip, bucket);
+    }
+
+    bucket.count += 1;
+    if (bucket.count > maxPerMinute) {
+      return {
+        allowed: false,
+        retryAfter: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
+      };
+    }
+    return { allowed: true, retryAfter: 0 };
+  }
 
   return async function handler(req, res) {
     const method = String(req.method || 'GET').toUpperCase();
@@ -120,6 +186,27 @@ export function createFindHandler(deps = {}) {
       return;
     }
 
+    if (isCrossSiteEmbed(req)) {
+      sendJson(res, 403, {
+        error: 'Cross-site embedded requests to this endpoint are not allowed.',
+        code: 'CROSS_SITE_BLOCKED',
+      });
+      return;
+    }
+
+    const rate = checkRateLimit(req);
+    if (!rate.allowed) {
+      if (typeof res.setHeader === 'function') {
+        res.setHeader('Retry-After', String(rate.retryAfter));
+      }
+      sendJson(res, 429, {
+        error: 'Too many requests. Please wait a moment and try again.',
+        code: 'RATE_LIMITED',
+        meta: { retryAfterSeconds: rate.retryAfter },
+      });
+      return;
+    }
+
     try {
       const { url: rawUrl, hint: rawHint } = await extractParams(req);
       if (!rawUrl || !rawUrl.trim()) {
@@ -130,10 +217,19 @@ export function createFindHandler(deps = {}) {
         return;
       }
 
+      const trimmedUrl = rawUrl.trim();
+      if (trimmedUrl.length > MAX_URL_LENGTH) {
+        sendJson(res, 400, {
+          error: `URL is too long (maximum ${MAX_URL_LENGTH} characters).`,
+          code: 'URL_TOO_LONG',
+        });
+        return;
+      }
+
       const hint = rawHint ? rawHint.trim().slice(0, 120) : '';
       const result = hint
-        ? await findFn(rawUrl.trim(), { hint })
-        : await findFn(rawUrl.trim());
+        ? await findFn(trimmedUrl, { hint })
+        : await findFn(trimmedUrl);
       sendJson(res, 200, result);
     } catch (err) {
       if (err instanceof RepoFinderError) {

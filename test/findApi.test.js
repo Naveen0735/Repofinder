@@ -240,3 +240,49 @@ test('api/find handler supports GET/POST with optional hint, rejects bad methods
   assert.equal(boomRes.getJson().code, 'INTERNAL_ERROR');
   assert.equal(JSON.stringify(boomRes.getJson()).includes('ghp_123'), false);
 });
+
+test('api/find enforces URL length cap, blocks cross-site embeds, and applies per-IP rate limiting', async () => {
+  const handler = createFindHandler({
+    rateLimitPerMinute: 2,
+    findFn: async (url) => ({ queryUrl: url, matches: [] }),
+  });
+
+  // Oversized URL rejected cheaply
+  const tooLong = `https://example.com/${'a'.repeat(2100)}`;
+  const longRes = createMockRes();
+  await handler(
+    { method: 'GET', url: `/api/find?url=${encodeURIComponent(tooLong)}`, headers: { 'x-forwarded-for': '203.0.113.10' } },
+    longRes
+  );
+  assert.equal(longRes.statusCode, 400);
+  assert.equal(longRes.getJson().code, 'URL_TOO_LONG');
+
+  // Cross-site subresource embed (e.g. <img>) blocked
+  const embedRes = createMockRes();
+  await handler(
+    {
+      method: 'GET',
+      url: '/api/find?url=https://vite.dev',
+      headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'image' },
+    },
+    embedRes
+  );
+  assert.equal(embedRes.statusCode, 403);
+  assert.equal(embedRes.getJson().code, 'CROSS_SITE_BLOCKED');
+
+  // Rate limit triggers on 3rd request from same IP within window
+  const ipHeaders = { 'x-forwarded-for': '198.51.100.42' };
+  const r1 = createMockRes();
+  await handler({ method: 'GET', url: '/api/find?url=https://vite.dev', headers: ipHeaders }, r1);
+  assert.equal(r1.statusCode, 200);
+
+  const r2 = createMockRes();
+  await handler({ method: 'GET', url: '/api/find?url=https://vite.dev', headers: ipHeaders }, r2);
+  assert.equal(r2.statusCode, 200);
+
+  const r3 = createMockRes();
+  await handler({ method: 'GET', url: '/api/find?url=https://vite.dev', headers: ipHeaders }, r3);
+  assert.equal(r3.statusCode, 429);
+  assert.equal(r3.getJson().code, 'RATE_LIMITED');
+  assert.ok(Number(r3.getHeader('retry-after')) >= 1);
+});
